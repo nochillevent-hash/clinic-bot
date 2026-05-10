@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}FAQ{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-0">FAQ — Часто задаваемые вопросы</h4>
+        <p class="text-muted small mb-0">
+            Эти вопросы и ответы использует бот при общении с пациентами
+        </p>
+    </div>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addFaqModal">
+        <i class="bi bi-plus-lg me-1"></i>Добавить вопрос
+    </button>
+</div>
+
+{% if faq_items %}
+<div class="accordion" id="faqAccordion">
+{% for item in faq_items %}
+<div class="accordion-item border-0 shadow-sm mb-2 rounded">
+    <h2 class="accordion-header">
+        <button class="accordion-button collapsed rounded fw-semibold" type="button"
+                data-bs-toggle="collapse" data-bs-target="#faq{{ item.id }}">
+            {{ item.question }}
+        </button>
+    </h2>
+    <div id="faq{{ item.id }}" class="accordion-collapse collapse">
+        <div class="accordion-body">
+            <p class="mb-3">{{ item.answer }}</p>
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-primary"
+                        data-bs-toggle="modal"
+                        data-bs-target="#editFaqModal{{ item.id }}">
+                    <i class="bi bi-pencil me-1"></i>Редактировать
+                </button>
+                <form method="post" action="/faq/{{ item.id }}/delete"
+                      onsubmit="return confirm('Удалить этот вопрос?')">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-trash me-1"></i>Удалить
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модалка редактирования -->
+<div class="modal fade" id="editFaqModal{{ item.id }}" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Редактировать вопрос</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="/faq/{{ item.id }}/edit">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Вопрос</label>
+                        <input type="text" name="question" class="form-control"
+                               value="{{ item.question }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Ответ</label>
+                        <textarea name="answer" class="form-control" rows="4"
+                                  required>{{ item.answer }}</textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+</div>
+{% else %}
+<div class="card border-0 shadow-sm">
+    <div class="card-body text-center text-muted py-5">
+        <i class="bi bi-chat-square-dots fs-2 d-block mb-2"></i>
+        <p class="mb-1">FAQ пуст</p>
+        <p class="small">Добавьте часто задаваемые вопросы, чтобы бот давал точные ответы пациентам</p>
+    </div>
+</div>
+{% endif %}
+
+<!-- Модалка добавления -->
+<div class="modal fade" id="addFaqModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Добавить вопрос</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="/faq/add">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Вопрос</label>
+                        <input type="text" name="question" class="form-control"
+                               placeholder="Например: Как записаться к врачу?" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Ответ</label>
+                        <textarea name="answer" class="form-control" rows="4"
+                                  placeholder="Напишите ответ, который бот будет давать пациентам"
+                                  required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Добавить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

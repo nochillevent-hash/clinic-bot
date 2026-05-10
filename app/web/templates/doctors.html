@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}Врачи{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold mb-0">Врачи</h4>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addDoctorModal">
+        <i class="bi bi-plus-lg me-1"></i>Добавить врача
+    </button>
+</div>
+
+{% set days_labels = {'mon':'Пн','tue':'Вт','wed':'Ср','thu':'Чт','fri':'Пт','sat':'Сб','sun':'Вс'} %}
+{% set days_order = ['mon','tue','wed','thu','fri','sat','sun'] %}
+
+<div class="row g-3">
+{% for doctor in doctors %}
+<div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0">{{ doctor.name }}</h6>
+                    <span class="text-muted small">{{ doctor.specialization or 'Специализация не указана' }}</span>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-outline-primary"
+                            data-bs-toggle="modal"
+                            data-bs-target="#editDoctorModal{{ doctor.id }}">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <form method="post" action="/doctors/{{ doctor.id }}/delete"
+                          onsubmit="return confirm('Удалить врача {{ doctor.name }}?')">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+            <div class="small">
+                <div class="mb-1">
+                    <i class="bi bi-clock text-muted me-1"></i>
+                    <strong>Часы:</strong>
+                    {{ doctor.working_hours.get('start','—') }} — {{ doctor.working_hours.get('end','—') }}
+                    (слот {{ doctor.slot_duration_minutes }} мин.)
+                </div>
+                <div>
+                    <i class="bi bi-calendar-week text-muted me-1"></i>
+                    <strong>Дни:</strong>
+                    {% for d in days_order %}
+                        {% if d in (doctor.working_days or []) %}
+                        <span class="badge bg-primary me-1">{{ days_labels[d] }}</span>
+                        {% else %}
+                        <span class="badge bg-light text-muted me-1">{{ days_labels[d] }}</span>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модалка редактирования -->
+<div class="modal fade" id="editDoctorModal{{ doctor.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Редактировать врача</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="/doctors/{{ doctor.id }}/edit">
+                <div class="modal-body">
+                    {% include '_doctor_form.html' ignore missing %}
+                    <!-- Встраиваем форму напрямую -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">ФИО врача</label>
+                        <input type="text" name="name" class="form-control"
+                               value="{{ doctor.name }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Специализация</label>
+                        <input type="text" name="specialization" class="form-control"
+                               value="{{ doctor.specialization or '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Рабочие дни</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for d in days_order %}
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox"
+                                       name="working_days" value="{{ d }}"
+                                       id="edit_{{ doctor.id }}_{{ d }}"
+                                       {% if d in (doctor.working_days or []) %}checked{% endif %}>
+                                <label class="form-check-label" for="edit_{{ doctor.id }}_{{ d }}">
+                                    {{ days_labels[d] }}
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col">
+                            <label class="form-label fw-semibold">Начало работы</label>
+                            <input type="time" name="start_time" class="form-control"
+                                   value="{{ doctor.working_hours.get('start','09:00') }}">
+                        </div>
+                        <div class="col">
+                            <label class="form-label fw-semibold">Конец работы</label>
+                            <input type="time" name="end_time" class="form-control"
+                                   value="{{ doctor.working_hours.get('end','17:00') }}">
+                        </div>
+                        <div class="col">
+                            <label class="form-label fw-semibold">Слот (мин.)</label>
+                            <select name="slot_duration" class="form-select">
+                                {% for dur in [15, 20, 30, 45, 60] %}
+                                <option value="{{ dur }}"
+                                        {% if doctor.slot_duration_minutes == dur %}selected{% endif %}>
+                                    {{ dur }} мин.
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+</div>
+
+{% if not doctors %}
+<div class="text-center text-muted py-5">
+    <i class="bi bi-person-x fs-2 d-block mb-2"></i>
+    Врачи ещё не добавлены
+</div>
+{% endif %}
+
+<!-- Модалка добавления -->
+<div class="modal fade" id="addDoctorModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Добавить врача</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="/doctors/add">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">ФИО врача</label>
+                        <input type="text" name="name" class="form-control"
+                               placeholder="Иванов Иван Иванович" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Специализация</label>
+                        <input type="text" name="specialization" class="form-control"
+                               placeholder="Терапевт">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Рабочие дни</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for d in days_order %}
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox"
+                                       name="working_days" value="{{ d }}"
+                                       id="add_{{ d }}"
+                                       {% if d in ['mon','tue','wed','thu','fri'] %}checked{% endif %}>
+                                <label class="form-check-label" for="add_{{ d }}">
+                                    {{ days_labels[d] }}
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col">
+                            <label class="form-label fw-semibold">Начало</label>
+                            <input type="time" name="start_time" class="form-control" value="09:00">
+                        </div>
+                        <div class="col">
+                            <label class="form-label fw-semibold">Конец</label>
+                            <input type="time" name="end_time" class="form-control" value="17:00">
+                        </div>
+                        <div class="col">
+                            <label class="form-label fw-semibold">Слот (мин.)</label>
+                            <select name="slot_duration" class="form-select">
+                                {% for dur in [15, 20, 30, 45, 60] %}
+                                <option value="{{ dur }}" {% if dur == 30 %}selected{% endif %}>{{ dur }} мин.</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Добавить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Главная{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-0">Главная</h4>
+        <p class="text-muted mb-0">{{ today.strftime('%d.%m.%Y') }}</p>
+    </div>
+</div>
+
+<!-- Статистика за месяц -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card bg-primary text-white p-3">
+            <div class="fs-2 fw-bold">{{ stats.total }}</div>
+            <div class="small opacity-75">Всего записей за месяц</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card bg-success text-white p-3">
+            <div class="fs-2 fw-bold">{{ stats.scheduled }}</div>
+            <div class="small opacity-75">Активных записей</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card bg-danger text-white p-3">
+            <div class="fs-2 fw-bold">{{ stats.cancelled }}</div>
+            <div class="small opacity-75">Отменено</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card bg-secondary text-white p-3">
+            <div class="fs-2 fw-bold">{{ stats.completed }}</div>
+            <div class="small opacity-75">Завершено</div>
+        </div>
+    </div>
+</div>
+
+<!-- Записи на сегодня -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white border-0 pt-3">
+        <h6 class="fw-bold mb-0">
+            <i class="bi bi-calendar-check text-primary me-2"></i>
+            Сегодня — {{ today.strftime('%d.%m.%Y') }}
+            <span class="badge bg-primary ms-2">{{ today_appointments|length }}</span>
+        </h6>
+    </div>
+    <div class="card-body p-0">
+        {% if today_appointments %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Время</th>
+                        <th>Пациент</th>
+                        <th>Телефон</th>
+                        <th>Врач</th>
+                        <th>Статус</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for appt in today_appointments %}
+                <tr>
+                    <td class="fw-semibold">{{ appt.appointment_datetime.strftime('%H:%M') }}</td>
+                    <td>{{ appt.patient_name }}</td>
+                    <td><a href="tel:{{ appt.patient_phone }}">{{ appt.patient_phone }}</a></td>
+                    <td>{{ doctors_map[appt.doctor_id].name if appt.doctor_id in doctors_map else '—' }}</td>
+                    <td>
+                        {% set s = appt.status %}
+                        <span class="badge badge-{{ s }}">
+                            {% if s == 'scheduled' %}Запланирована
+                            {% elif s == 'confirmed' %}Подтверждена
+                            {% elif s == 'cancelled' %}Отменена
+                            {% elif s == 'completed' %}Завершена
+                            {% else %}{{ s }}{% endif %}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-4">
+            <i class="bi bi-calendar-x fs-3 d-block mb-2"></i>
+            Записей на сегодня нет
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Записи на завтра -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-0 pt-3">
+        <h6 class="fw-bold mb-0">
+            <i class="bi bi-calendar-event text-secondary me-2"></i>
+            Завтра — {{ tomorrow.strftime('%d.%m.%Y') }}
+            <span class="badge bg-secondary ms-2">{{ tomorrow_appointments|length }}</span>
+        </h6>
+    </div>
+    <div class="card-body p-0">
+        {% if tomorrow_appointments %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Время</th>
+                        <th>Пациент</th>
+                        <th>Телефон</th>
+                        <th>Врач</th>
+                        <th>Статус</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for appt in tomorrow_appointments %}
+                <tr>
+                    <td class="fw-semibold">{{ appt.appointment_datetime.strftime('%H:%M') }}</td>
+                    <td>{{ appt.patient_name }}</td>
+                    <td><a href="tel:{{ appt.patient_phone }}">{{ appt.patient_phone }}</a></td>
+                    <td>{{ doctors_map[appt.doctor_id].name if appt.doctor_id in doctors_map else '—' }}</td>
+                    <td>
+                        {% set s = appt.status %}
+                        <span class="badge badge-{{ s }}">
+                            {% if s == 'scheduled' %}Запланирована
+                            {% elif s == 'confirmed' %}Подтверждена
+                            {% elif s == 'cancelled' %}Отменена
+                            {% elif s == 'completed' %}Завершена
+                            {% else %}{{ s }}{% endif %}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-4">
+            <i class="bi bi-calendar-x fs-3 d-block mb-2"></i>
+            Записей на завтра нет
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Записи{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold mb-0">Все записи</h4>
+</div>
+
+<!-- Фильтры -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" action="/appointments" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Дата</label>
+                <input type="date" name="filter_date" class="form-control"
+                       value="{{ filter_date }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Врач</label>
+                <select name="filter_doctor" class="form-select">
+                    <option value="">Все врачи</option>
+                    {% for d in doctors %}
+                    <option value="{{ d.id }}" {% if filter_doctor == d.id %}selected{% endif %}>
+                        {{ d.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Статус</label>
+                <select name="filter_status" class="form-select">
+                    <option value="">Все статусы</option>
+                    <option value="scheduled" {% if filter_status == 'scheduled' %}selected{% endif %}>Запланирована</option>
+                    <option value="confirmed" {% if filter_status == 'confirmed' %}selected{% endif %}>Подтверждена</option>
+                    <option value="cancelled" {% if filter_status == 'cancelled' %}selected{% endif %}>Отменена</option>
+                    <option value="completed" {% if filter_status == 'completed' %}selected{% endif %}>Завершена</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-funnel me-1"></i>Применить
+                </button>
+                <a href="/appointments" class="btn btn-outline-secondary">Сбросить</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Таблица записей -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        {% if appointments %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Дата и время</th>
+                        <th>Пациент</th>
+                        <th>Телефон</th>
+                        <th>Врач</th>
+                        <th>Статус</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for appt in appointments %}
+                <tr>
+                    <td class="text-muted small">{{ appt.id }}</td>
+                    <td class="fw-semibold">{{ appt.appointment_datetime.strftime('%d.%m.%Y %H:%M') }}</td>
+                    <td>{{ appt.patient_name }}</td>
+                    <td><a href="tel:{{ appt.patient_phone }}">{{ appt.patient_phone }}</a></td>
+                    <td>{{ appt.doctor.name if appt.doctor else '—' }}</td>
+                    <td>
+                        {% set s = appt.status %}
+                        <span class="badge badge-{{ s }}">
+                            {% if s == 'scheduled' %}Запланирована
+                            {% elif s == 'confirmed' %}Подтверждена
+                            {% elif s == 'cancelled' %}Отменена
+                            {% elif s == 'completed' %}Завершена
+                            {% else %}{{ s }}{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                    type="button" data-bs-toggle="dropdown">
+                                Статус
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                {% for st, label in [('confirmed','Подтвердить'),('completed','Завершить'),('cancelled','Отменить')] %}
+                                {% if st != appt.status %}
+                                <li>
+                                    <form method="post" action="/appointments/{{ appt.id }}/status">
+                                        <input type="hidden" name="status" value="{{ st }}">
+                                        <button type="submit" class="dropdown-item">{{ label }}</button>
+                                    </form>
+                                </li>
+                                {% endif %}
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-5">
+            <i class="bi bi-calendar-x fs-2 d-block mb-2"></i>
+            Записей не найдено
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
